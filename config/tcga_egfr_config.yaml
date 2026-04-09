@@ -1,0 +1,98 @@
+---
+# Model Architecture Parameters
+in_dim: 512              # Input feature dimension
+hidden_dim: 256          # Hidden layer dimension
+num_classes: 2           # Number of classification classes
+
+# Training Hyperparameters
+lr: !!float 5e-6         # Learning rate
+epochs: 120              # Total training epochs
+batch_size: 1            # Batch size (WSI-level)
+warmup_epochs: 40        # Warmup epochs for learning rate scheduler
+wd: !!float 1e-4         # Weight decay
+patience: 40             # Early stopping patience
+eta_min: !!float 5e-8    # Minimum learning rate
+
+# Data Paths (Update these paths according to your local setup)
+# Feature and coordinate data paths
+egfr_feat_path: "data/TCGA_EGFR/features"           # EGFR mutation features directory
+egfr_coords_path: "data/TCGA_EGFR/coordinates"      # EGFR patch coordinates directory
+ras_feat_path: "data/TCGA_RAS/features"             # RAS mutation features directory
+ras_coords_path: "data/TCGA_RAS/coordinates"        # RAS patch coordinates directory
+
+# Node type annotation paths
+egfr_type_path: "data/TCGA_EGFR/node_types"         # EGFR node type annotations
+ras_type_path: "data/TCGA_RAS/node_types"           # RAS node type annotations
+
+# Dataset selection ('egfr' or 'ras')
+dataset_name: 'egfr'
+
+# Train/test split CSV file paths (relative to project root)
+egfr_train_csv_path: "src/data_processing/tcga_egfr_train.csv"   # EGFR training set metadata
+egfr_test_csv_path: "src/data_processing/tcga_egfr_test.csv"     # EGFR testing set metadata
+ras_train_csv_path: "src/data_processing/tcga_ras_train.csv"     # RAS training set metadata
+ras_test_csv_path: "src/data_processing/tcga_ras_test.csv"       # RAS testing set metadata
+
+# Model checkpoint and cache directories
+best_model_save_dir: "checkpoints/best_model_egfr"       # Best model checkpoint directory
+model_save_dir: "checkpoints/model_egfr_"                # Model checkpoint prefix
+cache_dir: "cache/tcga_egfr_graph_cache"                 # Graph cache directory
+
+# Hardware configuration
+gpu: "cuda:0"            # GPU device identifier
+
+# Model configuration
+mask: true               # Enable masking during training
+edge_assigner_max_keep: 0.4  # Maximum edge retention ratio
+patch_path: "data/patches"     # Patch image storage path
+
+# Node Type Configuration
+# Defines all tissue types in the heterogeneous graph
+node_types:
+  - "Others"     # Other/unclassified tissue regions
+  - "Tumor"      # Tumor cells
+  - "Stroma"     # Stromal tissue
+  - "Necrotic"   # Necrotic tissue
+  - "Immune"     # Immune cell infiltrates
+  - "Normal"     # Normal tissue
+
+# Edge Type Configuration
+# Defines intra-class and inter-class edges in the heterogeneous graph
+edge_types:
+  # Intra-class edges (connections within same tissue type)
+  - ["Tumor", "intra", "Tumor"]
+  - ["Immune", "intra", "Immune"]
+  - ["Stroma", "intra", "Stroma"]
+  - ["Necrotic", "intra", "Necrotic"]
+  - ["Normal", "intra", "Normal"]
+  
+  # Inter-class edges (connections between different tissue types)
+  # Tumor interactions with other types
+  - ["Tumor", "inter", "Immune"]
+  - ["Tumor", "inter", "Stroma"]
+  - ["Tumor", "inter", "Necrotic"]
+  - ["Tumor", "inter", "Normal"]
+  
+  # Immune interactions
+  - ["Immune", "inter", "Stroma"]
+  - ["Immune", "inter", "Necrotic"]
+  - ["Immune", "inter", "Normal"]
+  
+  # Stroma interactions
+  - ["Stroma", "inter", "Necrotic"]
+  - ["Stroma", "inter", "Normal"]
+  
+  # Necrotic-Normal interaction
+  - ["Necrotic", "inter", "Normal"]
+  
+  # Reverse edges (for bidirectional message passing)
+  - ["Immune", "inter", "Tumor"]
+  - ["Stroma", "inter", "Tumor"]
+  - ["Necrotic", "inter", "Tumor"]
+  - ["Normal", "inter", "Tumor"]
+  - ["Stroma", "inter", "Immune"]
+  - ["Necrotic", "inter", "Immune"]
+  - ["Normal", "inter", "Immune"]
+  - ["Necrotic", "inter", "Stroma"]
+  - ["Normal", "inter", "Stroma"]
+  - ["Normal", "inter", "Necrotic"]
